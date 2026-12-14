@@ -30,6 +30,11 @@ function render(lang, assetPrefix, linkPrefix) {
   const url = origin + route;
   const column = lang === 'en' ? 1 : 2;
   const copy = index => escape(pageTranslations[index][column]);
+  const [newsTitle, newsLoading, newsError] = {
+    ka: ['სიახლეები', 'სიახლეები იტვირთება…', 'სიახლეები დროებით მიუწვდომელია.'],
+    en: ['News', 'Loading news…', 'News is temporarily unavailable.'],
+    ru: ['Новости', 'Новости загружаются…', 'Новости временно недоступны.']
+  }[lang];
   const catalogue = serviceTranslations[lang] ?? boxes.map((box, i) => [box.modalHeader, summaries[i], box.modalContent]);
   const legalService = {
     '@type': 'LegalService',
@@ -77,6 +82,8 @@ function render(lang, assetPrefix, linkPrefix) {
 
   return source
     .replace('<html lang="ka">', `<html lang="${lang}">`)
+    .replace(/<!-- news-link -->[\s\S]*?<!-- end-news-link -->/, () =>
+      `<!-- news-link --><a href="#news">${newsTitle}</a><!-- end-news-link -->`)
     .replace(/<!-- seo:start -->[\s\S]*?<!-- seo:end -->/, () => `<!-- seo:start -->\n  ${meta}\n  <!-- seo:end -->`)
     .replace(/(<[^>]+) data-copy-attr="(\d+):([\w-]+)"([^>]*>)/g, (_, before, index, name, end) => {
       const tag = before + ` data-copy-attr="${index}:${name}"` + end;
@@ -88,6 +95,16 @@ function render(lang, assetPrefix, linkPrefix) {
           ${Object.entries(pages).map(([key, [url, file]]) => `<a href="${url}" data-local-href="${linkPrefix}${file}" hreflang="${key}" lang="${key}"${key === lang ? ' aria-current="page"' : ''}>${languages[key]}</a>`).join('\n          ')}
           <!-- languages:end -->`)
     .replace(/<span class="language-current"[^>]*>[^<]*<\/span>/, `<span class="language-current" lang="${lang}">${languages[lang]}</span>`)
+    .replace(/<!-- news-section:start -->[\s\S]*?<!-- news-section:end -->/, () => `<!-- news-section:start -->
+    <section id="news" class="section homepage-news" aria-labelledby="news-title">
+      <div class="wrap">
+        <h2 id="news-title">${newsTitle}</h2>
+        <div id="homepage-news-items" data-news-error="${newsError}" aria-live="polite">
+          <p>${newsLoading}</p>
+        </div>
+      </div>
+    </section>
+    <!-- news-section:end -->`)
     .replace(/<!-- services:start -->[\s\S]*?<!-- services:end -->/, () => `<!-- services:start -->\n          ${cards}\n          <!-- services:end -->`)
     .replace(/(href|src|action)="(assets\/|forms\/)/g, `$1="${assetPrefix}$2`);
 }
@@ -96,7 +113,7 @@ for (const [lang, [, file]] of Object.entries(pages)) {
   write(file, render(lang, lang === 'ka' ? 'geo/' : '../geo/', lang === 'ka' ? '' : '../'));
 }
 write('geo/index.html', render('ka', '', '../'));
-write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\nSitemap: ${origin}/news/sitemap.php\n`);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${Object.values(pages).map(([route]) => `  <url><loc>${origin + route}</loc></url>`).join('\n')}
