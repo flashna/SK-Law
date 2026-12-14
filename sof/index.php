@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require __DIR__ . '/../news/common.php';
 
+const COVER_MAX_BYTES = 4 * 1024 * 1024;
+
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
@@ -23,8 +25,8 @@ function cover_upload(): ?array
     if (!$file || $file['error'] === UPLOAD_ERR_NO_FILE) {
         return null;
     }
-    if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > 2 * 1024 * 1024 || !is_uploaded_file($file['tmp_name'])) {
-        throw new InvalidArgumentException('ფოტო ვერ აიტვირთა. დასაშვები ზომაა 2 მბ.');
+    if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > COVER_MAX_BYTES || !is_uploaded_file($file['tmp_name'])) {
+        throw new InvalidArgumentException('ფოტო ვერ აიტვირთა. დასაშვები ზომაა 4 მბ.');
     }
     $image = @getimagesize($file['tmp_name']);
     if (!$image || !in_array($image['mime'], ['image/jpeg', 'image/png', 'image/webp'], true)) {
@@ -297,8 +299,8 @@ unset($_SESSION['notice']);
       <label>სტატიის მისამართი<input name="slug" value="<?= h($article['slug']) ?>" placeholder="legal-news" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="160" required></label>
       <?php $hasCover = !empty($article['cover_data']) && in_array($article['cover_type'], ['image/jpeg', 'image/png', 'image/webp'], true); ?>
       <img id="admin-cover-preview" class="admin-cover-preview" alt="გარეკანის ფოტო" <?= $hasCover ? 'src="data:' . h($article['cover_type']) . ';base64,' . base64_encode($article['cover_data']) . '"' : 'hidden' ?>>
-      <label><?= $hasCover ? 'გარეკანის შეცვლა' : 'გარეკანის დამატება' ?> (JPG, PNG ან WebP, მაქს. 2 მბ)
-        <input type="file" name="cover" accept="image/jpeg,image/png,image/webp">
+      <label><?= $hasCover ? 'გარეკანის შეცვლა' : 'გარეკანის დამატება' ?> (JPG, PNG ან WebP, მაქს. 4 მბ)
+        <input type="file" name="cover" accept="image/jpeg,image/png,image/webp" data-max-bytes="<?= COVER_MAX_BYTES ?>">
       </label>
       <?php if ($hasCover): ?>
       <label class="news-checkbox"><input type="checkbox" name="remove_cover"> არსებული ფოტოს მოცილება</label>

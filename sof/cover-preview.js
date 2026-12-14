@@ -4,6 +4,7 @@ if (coverInput && coverPreview) {
   const removeCover = document.querySelector('input[name="remove_cover"]');
   const coverStatus = document.querySelector('.admin-cover-status');
   const savedCover = coverPreview.getAttribute('src');
+  const maxBytes = Number(coverInput.dataset.maxBytes);
   const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
   let previewUrl;
 
@@ -14,8 +15,8 @@ if (coverInput && coverPreview) {
     }
 
     const file = coverInput.files[0];
-    const valid = !file || (file.size > 0 && file.size <= 2 * 1024 * 1024 && (!file.type || imageTypes.includes(file.type)));
-    coverInput.setCustomValidity(valid ? '' : 'აირჩიე JPG, PNG ან WebP ფოტო, მაქსიმუმ 2 მბ.');
+    const valid = !file || (file.size > 0 && file.size <= maxBytes && (!file.type || imageTypes.includes(file.type)));
+    coverInput.setCustomValidity(valid ? '' : 'აირჩიე JPG, PNG ან WebP ფოტო, მაქსიმუმ 4 მბ.');
 
     if (file && valid) {
       previewUrl = URL.createObjectURL(file);

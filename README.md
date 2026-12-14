@@ -28,5 +28,7 @@ repository root so the three language URLs, shared assets, form handler,
   cannot run in a `file://` preview.
 - On an existing deployment, verify `/sof/` first, then move the old
   `admin/` folder outside the document root to retire the old URL.
+- Copy `sof/.user.ini` with the admin folder. If the host does not read it,
+  set PHP `upload_max_filesize` to at least 4M and `post_max_size` to 8M.
 - `/news/sitemap.php` lists public articles and the three news landing pages.
   Submit it in Search Console after setup when it returns XML.
