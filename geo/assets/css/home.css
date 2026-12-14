@@ -213,8 +213,53 @@ footer small { color: #d0dce7; }
   .hero-scroll { right: 20px; bottom: 20px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-photo { animation: settle-photo 1.8s ease-out both; }
-  .hero-content { animation: rise-in .85s cubic-bezier(.2, .75, .25, 1) both; }
+  .hero-photo { animation: settle-photo 2.2s .55s ease-out both; }
+  .hero::after { animation: hero-frame .95s .64s cubic-bezier(.2, .75, .25, 1) both; }
+  .hero .eyebrow::before {
+    transform-origin: left;
+    animation: services-rule .8s 1s ease-out both;
+  }
+  .hero-content::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 76% 42%, #cda45e38, transparent 49%),
+      linear-gradient(110deg, transparent 32%, #cda45e28 50%, transparent 68%) 100% 0 / 240% 100%;
+    pointer-events: none;
+    animation: hero-light 1.5s .48s ease-out both;
+  }
+  .hero-content > *, .hero-scroll {
+    animation: hero-enter .66s cubic-bezier(.2, .75, .25, 1) both;
+  }
+  .hero .eyebrow { animation-delay: .76s; }
+  .hero h1 {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    animation: none;
+  }
+  .hero h1 span {
+    display: block;
+    animation: hero-title-reveal .88s .76s cubic-bezier(.76, 0, .24, 1) both;
+  }
+  .hero h1::after {
+    content: "";
+    position: absolute;
+    inset: 3% auto 3% 0;
+    width: 1px;
+    background: linear-gradient(transparent, #fff1a3 34%, #cda45e 70%, transparent);
+    box-shadow: 0 0 18px 2px #cda45e80;
+    animation: hero-title-line .88s .76s cubic-bezier(.76, 0, .24, 1) both;
+    pointer-events: none;
+  }
+  .hero:focus-within h1 span, .hero:focus-within h1::after { animation: none; }
+  .hero:focus-within h1::after { display: none; }
+  .hero h2 { animation-delay: .96s; }
+  .hero-description { animation-delay: 1.04s; }
+  .hero-actions, .hero-scroll { animation-delay: 1.12s; }
+  .hero:focus-within .hero-content > *, .hero-scroll:focus-visible { animation: none; }
   .section-entered { animation: rise-in .65s cubic-bezier(.2, .75, .25, 1) both; }
   .service-card, .button, .hero-scroll {
     transition: transform .22s ease, background-color .22s ease, border-color .22s ease, box-shadow .22s ease;
@@ -223,9 +268,38 @@ footer small { color: #d0dce7; }
   .button:hover, .hero-scroll:hover { transform: translateY(-2px); }
   dialog[open] { animation: rise-in .25s ease-out both; }
 }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-photo {
+    translate: var(--hero-x, 0px) var(--hero-y, 0px);
+    transition: translate .32s ease-out;
+  }
+}
+@keyframes hero-frame {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+@keyframes hero-light {
+  from { opacity: 0; background-position: center, 100% 0; }
+  42% { opacity: 1; }
+  to { opacity: 0; background-position: center, 0 0; }
+}
+@keyframes hero-title-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 -5% 0 0); }
+}
+@keyframes hero-title-line {
+  0% { left: 0; opacity: 0; }
+  16% { opacity: 1; }
+  76% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+@keyframes hero-enter {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @keyframes settle-photo {
   from { transform: scale(1.065); }
-  to { transform: scale(1); }
+  to { transform: scale(1.025); }
 }
 @keyframes rise-in {
   from { opacity: .55; transform: translateY(18px); }

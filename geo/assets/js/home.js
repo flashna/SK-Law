@@ -142,3 +142,18 @@ if ('IntersectionObserver' in window && matchMedia('(prefers-reduced-motion: no-
     observer.observe(element);
   });
 }
+
+const hero = document.querySelector('.hero');
+const heroMotion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+hero.addEventListener('pointermove', event => {
+  if (!heroMotion.matches || event.pointerType !== 'mouse') return;
+  const bounds = hero.getBoundingClientRect();
+  const x = (event.clientX - bounds.left) / bounds.width - .5;
+  const y = (event.clientY - bounds.top) / bounds.height - .5;
+  hero.style.setProperty('--hero-x', `${x * -12}px`);
+  hero.style.setProperty('--hero-y', `${y * -10}px`);
+});
+hero.addEventListener('pointerleave', () => {
+  hero.style.removeProperty('--hero-x');
+  hero.style.removeProperty('--hero-y');
+});
