@@ -158,10 +158,11 @@ try {
             $save->execute([$id, $language, $item['title'], $item['description'], $item['body']]);
         }
         $db->commit();
-        $_SESSION['notice'] = $publish ? 'სტატია გამოქვეყნდა.' : 'მონახაზი შენახულია.';
+        $notice = $publish ? 'სტატია გამოქვეყნდა.' : 'მონახაზი შენახულია.';
         if ($cover) {
-            $_SESSION['notice'] .= ' გარეკანის ფოტო განახლდა.';
+            $notice .= ' გარეკანის ფოტო განახლდა.';
         }
+        $_SESSION[$publish ? 'publish_notice' : 'notice'] = $notice;
         redirect_admin('/sof/?edit=' . $id);
     }
     if (!empty($_SESSION['admin'])) {
@@ -222,7 +223,8 @@ try {
 $authenticated = !empty($_SESSION['admin']);
 $publishedCount = count(array_filter($rows, static fn(array $row): bool => $row['published_at'] !== null));
 $notice = $_SESSION['notice'] ?? '';
-unset($_SESSION['notice']);
+$publishNotice = $_SESSION['publish_notice'] ?? '';
+unset($_SESSION['notice'], $_SESSION['publish_notice']);
 ?>
 <!doctype html>
 <html lang="ka">
@@ -236,6 +238,7 @@ unset($_SESSION['notice']);
   <link rel="stylesheet" href="/news/news.css">
   <link rel="stylesheet" href="/sof/admin.css">
   <script defer src="/sof/cover-preview.js"></script>
+  <script defer src="/sof/publication.js"></script>
 </head>
 <body class="admin-page<?= $authenticated ? '' : ' admin-page-login' ?>">
 <header class="admin-header">
@@ -290,7 +293,7 @@ unset($_SESSION['notice']);
       </div>
       <?php endif; ?>
     </div>
-    <form class="news-editor admin-editor-grid" action="/sof/" method="post" enctype="multipart/form-data">
+    <form class="news-editor admin-editor-grid" id="article-editor" action="/sof/" method="post" enctype="multipart/form-data" data-published="<?= $article['published_at'] && $errorMessage === '' ? 'true' : 'false' ?>">
       <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
       <input type="hidden" name="id" value="<?= $id ?>">
       <input type="hidden" name="action" value="save">
@@ -350,5 +353,9 @@ unset($_SESSION['notice']);
     </div>
   <?php endif; ?>
 </main>
+<div id="publish-snackbar" class="admin-snackbar" role="status" aria-atomic="true" <?= $publishNotice === '' ? 'hidden' : '' ?>>
+  <span id="publish-snackbar-message"><?= h($publishNotice) ?></span>
+  <button type="button" id="publish-snackbar-close" aria-label="შეტყობინების დახურვა">×</button>
+</div>
 </body>
 </html>

@@ -122,3 +122,37 @@
 }
 .admin-cover-status { color: var(--muted); font-size: .83rem; }
 .admin-cover-status:empty { display: none; }
+
+.admin-editor-actions .button:disabled {
+  cursor: default;
+  opacity: .6;
+}
+.admin-snackbar {
+  position: fixed;
+  z-index: 10;
+  inset: auto 22px 22px auto;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: calc(100% - 44px);
+  padding: 10px 12px 10px 16px;
+  color: var(--ink);
+  background: #122b3b;
+  border: 1px solid #cda45e88;
+  border-radius: 9px;
+  box-shadow: 0 12px 32px #0007;
+}
+.admin-snackbar[hidden] { display: none; }
+.admin-snackbar button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.35rem;
+}
+.admin-snackbar button:hover { background: #ffffff12; }
