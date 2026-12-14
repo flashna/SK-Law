@@ -34,7 +34,7 @@ function news_url(string $language, string $slug = ''): string
     return '/news/?' . http_build_query($slug === '' ? ['lang' => $language] : ['lang' => $language, 'article' => $slug]);
 }
 
-function news_image_url(string $slug): string
+function news_image_url(string $slug, ?string $version = null): string
 {
-    return '/news/image.php?' . http_build_query(['article' => $slug]);
+    return '/news/image.php?' . http_build_query(['article' => $slug, 'v' => $version]);
 }

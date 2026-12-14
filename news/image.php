@@ -18,5 +18,11 @@ if (!$cover || !$cover['cover_data'] || !in_array($cover['cover_type'], ['image/
 }
 header('Content-Type: ' . $cover['cover_type']);
 header('X-Content-Type-Options: nosniff');
-header('Cache-Control: public, max-age=300');
+header('Cache-Control: no-cache');
+$etag = '"' . hash('sha256', $cover['cover_data']) . '"';
+header('ETag: ' . $etag);
+if (in_array($etag, array_map('trim', explode(',', $_SERVER['HTTP_IF_NONE_MATCH'] ?? '')), true)) {
+    http_response_code(304);
+    exit;
+}
 echo $cover['cover_data'];

@@ -17,7 +17,7 @@ $alternates = NEWS_LANGUAGES;
 $errorMessage = '';
 try {
     $db = news_db(news_config());
-    $base = 'SELECT a.slug, a.published_at, a.cover_type, t.title, t.description FROM news_articles a JOIN news_translations t ON t.article_id = a.id WHERE a.published_at IS NOT NULL AND t.language = ? AND t.title <> \'\' AND t.description <> \'\' AND t.body <> \'\'';
+    $base = 'SELECT a.slug, a.published_at, a.cover_type, SHA2(a.cover_data, 256) AS cover_version, t.title, t.description FROM news_articles a JOIN news_translations t ON t.article_id = a.id WHERE a.published_at IS NOT NULL AND t.language = ? AND t.title <> \'\' AND t.description <> \'\' AND t.body <> \'\'';
     if ($slug === '') {
         $columns = $inline ? str_replace('t.description FROM', 't.description, t.body FROM', $base) : $base;
         $query = $db->prepare($columns . ' ORDER BY a.published_at DESC, a.id DESC');
@@ -50,7 +50,7 @@ if ($inline) {
       <div class="home-news-grid">
       <?php foreach ($articles as $item): ?>
         <article class="home-news-card">
-          <?php if ($item['cover_type']): ?><img loading="lazy" src="<?= h(news_image_url($item['slug'])) ?>" alt=""><?php endif; ?>
+          <?php if ($item['cover_type']): ?><img loading="lazy" src="<?= h(news_image_url($item['slug'], $item['cover_version'])) ?>" alt=""><?php endif; ?>
           <div class="home-news-copy">
             <time datetime="<?= h(substr($item['published_at'], 0, 10)) ?>"><?= h(substr($item['published_at'], 0, 10)) ?></time>
             <h3><?= h($item['title']) ?></h3>
@@ -69,7 +69,7 @@ if ($inline) {
 $title = ($article['title'] ?? ($errorMessage ?: $news)) . ' | SK Law';
 $description = $article['description'] ?? $description;
 $url = NEWS_ORIGIN . news_url($language, $slug);
-$image = NEWS_ORIGIN . ($article && $article['cover_type'] ? news_image_url($slug) : '/geo/assets/img/office-about.jpg');
+$image = NEWS_ORIGIN . ($article && $article['cover_type'] ? news_image_url($slug, $article['cover_version']) : '/geo/assets/img/office-about.jpg');
 ?>
 <!doctype html>
 <html lang="<?= h($language) ?>">
@@ -112,7 +112,7 @@ $image = NEWS_ORIGIN . ($article && $article['cover_type'] ? news_image_url($slu
     <time datetime="<?= h(substr($article['published_at'], 0, 10)) ?>"><?= h(substr($article['published_at'], 0, 10)) ?></time>
     <h1><?= h($article['title']) ?></h1>
     <p class="news-summary"><?= h($description) ?></p>
-    <?php if ($article['cover_type']): ?><img class="news-cover" src="<?= h(news_image_url($slug)) ?>" alt=""><?php endif; ?>
+    <?php if ($article['cover_type']): ?><img class="news-cover" src="<?= h(news_image_url($slug, $article['cover_version'])) ?>" alt=""><?php endif; ?>
     <div class="news-body"><?= h($article['body']) ?></div>
   </article>
 <?php else: ?>
@@ -121,7 +121,7 @@ $image = NEWS_ORIGIN . ($article && $article['cover_type'] ? news_image_url($slu
   <div class="news-grid">
   <?php foreach ($articles as $item): ?>
     <article class="news-card">
-      <?php if ($item['cover_type']): ?><img class="news-cover" loading="lazy" src="<?= h(news_image_url($item['slug'])) ?>" alt=""><?php endif; ?>
+      <?php if ($item['cover_type']): ?><img class="news-cover" loading="lazy" src="<?= h(news_image_url($item['slug'], $item['cover_version'])) ?>" alt=""><?php endif; ?>
       <div>
         <time datetime="<?= h(substr($item['published_at'], 0, 10)) ?>"><?= h(substr($item['published_at'], 0, 10)) ?></time>
         <h2><a href="<?= h(news_url($language, $item['slug'])) ?>"><?= h($item['title']) ?></a></h2>

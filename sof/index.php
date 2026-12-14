@@ -30,7 +30,11 @@ function cover_upload(): ?array
     if (!$image || !in_array($image['mime'], ['image/jpeg', 'image/png', 'image/webp'], true)) {
         throw new InvalidArgumentException('ატვირთე JPG, PNG ან WebP ფოტო.');
     }
-    return [$image['mime'], file_get_contents($file['tmp_name'])];
+    $contents = file_get_contents($file['tmp_name']);
+    if ($contents === false || $contents === '') {
+        throw new InvalidArgumentException('ფოტო ვერ წავიკითხეთ. აირჩიე ფაილი ხელახლა.');
+    }
+    return [$image['mime'], $contents];
 }
 
 $errorMessage = '';
@@ -39,7 +43,7 @@ $id = max(0, (int) ($_GET['edit'] ?? 0));
 $editor = isset($_GET['edit']);
 $deleteId = max(0, (int) ($_GET['delete'] ?? 0));
 $deleteArticle = null;
-$article = ['slug' => '', 'published_at' => null, 'cover_type' => null];
+$article = ['slug' => '', 'published_at' => null, 'cover_type' => null, 'cover_data' => null];
 $translations = [];
 $rows = [];
 try {
@@ -122,13 +126,14 @@ try {
         $cover = cover_upload();
         $db->beginTransaction();
         if ($id) {
-            $query = $db->prepare('SELECT published_at, cover_type FROM news_articles WHERE id = ? FOR UPDATE');
+            $query = $db->prepare('SELECT cover_type, cover_data FROM news_articles WHERE id = ? FOR UPDATE');
             $query->execute([$id]);
             $existing = $query->fetch(PDO::FETCH_ASSOC);
             if (!$existing) {
                 throw new InvalidArgumentException('სტატია ვერ მოიძებნა.');
             }
             $article['cover_type'] = $existing['cover_type'];
+            $article['cover_data'] = $existing['cover_data'];
             $query = $db->prepare('UPDATE news_articles SET slug = ?, published_at = CASE WHEN ? = 1 THEN COALESCE(published_at, UTC_TIMESTAMP()) ELSE NULL END WHERE id = ?');
             $query->execute([$article['slug'], (int) $publish, $id]);
         } else {
@@ -152,6 +157,9 @@ try {
         }
         $db->commit();
         $_SESSION['notice'] = $publish ? 'სტატია გამოქვეყნდა.' : 'მონახაზი შენახულია.';
+        if ($cover) {
+            $_SESSION['notice'] .= ' გარეკანის ფოტო განახლდა.';
+        }
         redirect_admin('/sof/?edit=' . $id);
     }
     if (!empty($_SESSION['admin'])) {
@@ -168,7 +176,7 @@ try {
                 throw new InvalidArgumentException('სტატია ვერ მოიძებნა.');
             }
         } elseif ($editor && $id) {
-            $query = $db->prepare('SELECT slug, published_at, cover_type FROM news_articles WHERE id = ?');
+            $query = $db->prepare('SELECT slug, published_at, cover_type, cover_data FROM news_articles WHERE id = ?');
             $query->execute([$id]);
             $article = $query->fetch(PDO::FETCH_ASSOC);
             if (!$article) {
@@ -209,6 +217,8 @@ try {
         $errorMessage = 'სიახლეების პანელი დროებით მიუწვდომელია. გადაამოწმე MySQL-ის კონფიგურაცია და ცხრილები.';
     }
 }
+$authenticated = !empty($_SESSION['admin']);
+$publishedCount = count(array_filter($rows, static fn(array $row): bool => $row['published_at'] !== null));
 $notice = $_SESSION['notice'] ?? '';
 unset($_SESSION['notice']);
 ?>
@@ -222,22 +232,36 @@ unset($_SESSION['notice']);
   <link rel="icon" href="/geo/assets/img/sklaw-favicon.png">
   <link rel="stylesheet" href="/geo/assets/css/home.css">
   <link rel="stylesheet" href="/news/news.css">
+  <link rel="stylesheet" href="/sof/admin.css">
+  <script defer src="/sof/cover-preview.js"></script>
 </head>
-<body>
-<main class="wrap section news-admin">
-  <div class="news-admin-heading">
-    <h1>სიახლეების მართვა</h1>
-    <?php if (!empty($_SESSION['admin'])): ?>
+<body class="admin-page<?= $authenticated ? '' : ' admin-page-login' ?>">
+<header class="admin-header">
+  <div class="admin-shell">
+    <a class="admin-brand" href="/sof/" aria-label="SK Law — სიახლეების მართვა">
+      <img src="/geo/assets/img/brand-mark.png" alt="" width="58" height="32">
+      <span>SK Law</span>
+    </a>
+    <?php if ($authenticated): ?>
+    <div class="admin-header-actions">
+      <a href="/#news">საიტზე ნახვა <span aria-hidden="true">↗</span></a>
       <form method="post" action="/sof/">
         <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
         <button class="button secondary" name="action" value="logout">გასვლა</button>
       </form>
+    </div>
     <?php endif; ?>
   </div>
+</header>
+<main class="admin-shell news-admin">
+  <header class="admin-page-heading">
+    <h1><?= $deleteArticle ? 'სტატიის წაშლა' : ($editor ? ($id ? 'სტატიის რედაქტირება' : 'ახალი სტატია') : 'სიახლეების მართვა') ?></h1>
+    <?php if (!$authenticated && $available): ?><p>შედი სიახლეების გამოსაქვეყნებლად და სამართავად.</p><?php endif; ?>
+  </header>
   <?php if ($errorMessage !== ''): ?><p class="news-alert" role="alert"><?= h($errorMessage) ?></p><?php endif; ?>
-  <?php if ($notice !== ''): ?><p class="news-summary" role="status"><?= h($notice) ?></p><?php endif; ?>
+  <?php if ($notice !== ''): ?><p class="admin-notice" role="status"><?= h($notice) ?></p><?php endif; ?>
   <?php if ($available && empty($_SESSION['admin'])): ?>
-    <form class="news-editor news-login" method="post" action="/sof/">
+    <form class="news-editor news-login news-admin-panel" method="post" action="/sof/">
       <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
       <label>მომხმარებელი<input name="username" autocomplete="username" required></label>
       <label>პაროლი<input type="password" name="password" autocomplete="current-password" required></label>
@@ -245,8 +269,8 @@ unset($_SESSION['notice']);
     </form>
   <?php elseif ($available && $deleteArticle): ?>
     <section class="news-admin-panel news-delete-panel" aria-labelledby="delete-title">
-      <h2 id="delete-title">სტატიის წაშლა</h2>
-      <p><strong><?= h($deleteArticle['title']) ?></strong> სამივე ენის ტექსტთან და გარეკანის ფოტოსთან ერთად წაიშლება. მისი აღდგენა ამ პანელიდან შეუძლებელია.</p>
+      <h2 id="delete-title"><?= h($deleteArticle['title']) ?></h2>
+      <p>სტატია სამივე ენის ტექსტთან და გარეკანის ფოტოსთან ერთად წაიშლება. მისი აღდგენა ამ პანელიდან შეუძლებელია.</p>
       <form class="news-links" method="post" action="/sof/">
         <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
         <input type="hidden" name="id" value="<?= (int) $deleteArticle['id'] ?>">
@@ -264,32 +288,46 @@ unset($_SESSION['notice']);
       </div>
       <?php endif; ?>
     </div>
-    <form class="news-editor news-admin-panel" action="/sof/" method="post" enctype="multipart/form-data">
+    <form class="news-editor admin-editor-grid" action="/sof/" method="post" enctype="multipart/form-data">
       <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
       <input type="hidden" name="id" value="<?= $id ?>">
       <input type="hidden" name="action" value="save">
+      <aside class="news-admin-panel admin-editor-settings">
+      <h2>პარამეტრები</h2>
       <label>სტატიის მისამართი<input name="slug" value="<?= h($article['slug']) ?>" placeholder="legal-news" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="160" required></label>
-      <label>გარეკანის ფოტო (JPG, PNG ან WebP, მაქს. 2 მბ)<input type="file" name="cover" accept="image/jpeg,image/png,image/webp"></label>
-      <?php if ($article['cover_type']): ?>
+      <?php $hasCover = !empty($article['cover_data']) && in_array($article['cover_type'], ['image/jpeg', 'image/png', 'image/webp'], true); ?>
+      <img id="admin-cover-preview" class="admin-cover-preview" alt="გარეკანის ფოტო" <?= $hasCover ? 'src="data:' . h($article['cover_type']) . ';base64,' . base64_encode($article['cover_data']) . '"' : 'hidden' ?>>
+      <label><?= $hasCover ? 'გარეკანის შეცვლა' : 'გარეკანის დამატება' ?> (JPG, PNG ან WebP, მაქს. 2 მბ)
+        <input type="file" name="cover" accept="image/jpeg,image/png,image/webp">
+      </label>
+      <?php if ($hasCover): ?>
       <label class="news-checkbox"><input type="checkbox" name="remove_cover"> არსებული ფოტოს მოცილება</label>
       <?php endif; ?>
+      <p class="admin-cover-status" role="status"></p>
+      </aside>
+      <section class="admin-translations" aria-label="თარგმანები">
       <?php foreach (['ka' => 'ქართული', 'en' => 'English', 'ru' => 'Русский'] as $language => $label): ?>
       <details class="news-editor-language" <?= $language === 'ka' ? 'open' : '' ?>>
-        <summary><?= h($label) ?></summary>
+        <summary><span class="admin-language-code"><?= h(strtoupper($language)) ?></span> <span lang="<?= h($language) ?>"><?= h($label) ?></span></summary>
         <label>სათაური<input name="translations[<?= $language ?>][title]" maxlength="180" value="<?= h($translations[$language]['title'] ?? '') ?>"></label>
         <label>მოკლე აღწერა<textarea name="translations[<?= $language ?>][description]" rows="2" maxlength="300"><?= h($translations[$language]['description'] ?? '') ?></textarea></label>
         <label>ტექსტი<textarea name="translations[<?= $language ?>][body]" rows="9"><?= h($translations[$language]['body'] ?? '') ?></textarea></label>
       </details>
       <?php endforeach; ?>
-      <div class="news-links">
+      </section>
+      <div class="news-links admin-editor-actions">
         <button class="button primary" name="publication" value="publish">გამოქვეყნება</button>
         <button class="button secondary" name="publication" value="draft">მონახაზად შენახვა</button>
       </div>
     </form>
   <?php elseif ($available): ?>
-    <div class="news-admin-toolbar">
-      <span class="news-summary">სტატიები · <?= count($rows) ?></span>
-      <a class="button primary" href="/sof/?edit=0">ახალი სტატია</a>
+    <div class="news-admin-toolbar admin-list-toolbar">
+      <dl class="admin-stats">
+        <div><dt>ყველა სტატია</dt><dd><?= count($rows) ?></dd></div>
+        <div><dt>გამოქვეყნებული</dt><dd><?= $publishedCount ?></dd></div>
+        <div><dt>მონახაზი</dt><dd><?= count($rows) - $publishedCount ?></dd></div>
+      </dl>
+      <a class="button primary" href="/sof/?edit=0"><span aria-hidden="true">+</span> ახალი სტატია</a>
     </div>
     <?php if ($deleteId && !$deleteArticle): ?><a class="news-back" href="/sof/">← ყველა სტატია</a><?php endif; ?>
     <?php if (!$rows && !$deleteId): ?><p class="news-admin-panel news-summary">სტატიები ჯერ არ არის დამატებული.</p><?php endif; ?>
