@@ -9,7 +9,7 @@ const pageTranslations = [
   ['nav a[href="#contact"]', 'Contact', 'Контакты'],
   ['.hero .eyebrow', 'Law firm', 'Юридическая фирма'],
   ['.hero h2', 'Always one step ahead', 'Всегда на шаг впереди'],
-  ['.hero-description', 'Legal services for individuals and businesses.', 'Юридические услуги для частных лиц и бизнеса.'],
+  ['.hero-description', 'Legal advice and court representation for individuals and businesses in Tbilisi, Georgia.', 'Юридические консультации и представительство в суде для частных лиц и бизнеса в Тбилиси.'],
   ['.hero-actions .primary, .services-heading .button', 'Consultation', 'Консультация'],
   ['.hero-scroll@aria-label', 'About us', 'О нас'],
   ['#about h2', 'Sopio Kurtauli', 'Софио Куртаули'],

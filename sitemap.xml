@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://sklaw.ge/</loc></url>
+  <url><loc>https://sklaw.ge/services/legal-consultation/</loc></url>
+  <url><loc>https://sklaw.ge/services/court-representation/</loc></url>
+  <url><loc>https://sklaw.ge/services/business-legal-services/</loc></url>
   <url><loc>https://sklaw.ge/eng/</loc></url>
+  <url><loc>https://sklaw.ge/eng/services/legal-consultation/</loc></url>
+  <url><loc>https://sklaw.ge/eng/services/court-representation/</loc></url>
+  <url><loc>https://sklaw.ge/eng/services/business-legal-services/</loc></url>
   <url><loc>https://sklaw.ge/rus/</loc></url>
+  <url><loc>https://sklaw.ge/rus/services/legal-consultation/</loc></url>
+  <url><loc>https://sklaw.ge/rus/services/court-representation/</loc></url>
+  <url><loc>https://sklaw.ge/rus/services/business-legal-services/</loc></url>
 </urlset>
